@@ -9,6 +9,7 @@ RUN npm ci
 COPY . .
 # Vite embeds public VITE_ variables into the browser bundle at build time.
 ARG VITE_API_BASE_URL
+ARG VITE_GOOGLE_CLIENT_ID
 RUN npm run build
 
 # Serve only the compiled assets with an unprivileged Nginx process.

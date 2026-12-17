@@ -1,25 +1,26 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { AppProviders } from '../../src/app/AppProviders'
-import { routes } from '../../src/app/router'
+import { cleanup, screen } from '@testing-library/react'
+import {
+  createTestSession,
+  renderRoute,
+  resetTestAuth,
+} from '../helpers/authTestUtils'
 
 afterEach(() => {
   cleanup()
+  resetTestAuth()
 })
 
-function renderRoute(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
-  return render(
-    <AppProviders>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  )
-}
-
 describe('public routes', () => {
-  it('renders the home page with navigation', async () => {
+  it('redirects unauthenticated visitors from home to login', async () => {
     renderRoute('/')
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome back' }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders the home page with navigation for an authenticated player', async () => {
+    renderRoute('/', { session: createTestSession() })
     expect(
       await screen.findByRole('heading', { name: 'Play starts here.' }),
     ).toBeInTheDocument()
@@ -27,6 +28,7 @@ describe('public routes', () => {
       'href',
       '/',
     )
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
 
   it('renders a recovery link for unknown pages', async () => {
