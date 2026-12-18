@@ -5,9 +5,28 @@
 }
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
   color: var(--text);
   background: var(--background);
+}
+button,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 a {
   color: var(--primary);
@@ -30,7 +49,29 @@ a {
 .brand {
   font-size: 1.25rem;
   font-weight: 750;
+  color: var(--text);
   text-decoration: none;
+}
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nav-user {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.nav-sign-out {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #4a4a4a;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+}
+.nav-sign-out:hover {
+  border-color: var(--text);
 }
 .welcome {
   padding: 88px 0;
