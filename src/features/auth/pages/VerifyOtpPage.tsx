@@ -30,6 +30,12 @@ export function VerifyOtpPage() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null)
   const [verifiedMessage, setVerifiedMessage] = useState<string | null>(null)
   const [now, setNow] = useState(() => Date.now())
+  const googleLinkPending =
+    typeof location.state === 'object' &&
+    location.state !== null &&
+    'googleLinkPending' in location.state &&
+    (location.state as { googleLinkPending?: unknown }).googleLinkPending ===
+      true
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -50,7 +56,10 @@ export function VerifyOtpPage() {
 
   const handleBack = () => {
     clearPendingVerification()
-    navigate('/login', { replace: true, state: location.state })
+    navigate(location.state?.signup ? '/register' : '/login', {
+      replace: true,
+      state: location.state,
+    })
   }
 
   const handleVerify = (event: FormEvent<HTMLFormElement>) => {
@@ -70,7 +79,7 @@ export function VerifyOtpPage() {
         onSuccess: (result) => {
           if (result.session) {
             const target = result.session.isNewUser
-              ? '/register'
+              ? '/complete-profile'
               : getPostAuthRedirect(location.state)
             navigate(target, { replace: true })
             return
@@ -143,6 +152,12 @@ export function VerifyOtpPage() {
         <strong>{formatPhoneNumber(pendingVerification.phoneNumber)}</strong>.
       </p>
 
+      {googleLinkPending ? (
+        <p className="auth-status" role="status">
+          After verifying this code, we’ll link your Google account.
+        </p>
+      ) : null}
+
       <form className="auth-form" onSubmit={handleVerify} noValidate>
         <div className="auth-field">
           <label className="auth-label" htmlFor="otp">
@@ -156,6 +171,7 @@ export function VerifyOtpPage() {
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
+              placeholder="000000"
               maxLength={OTP_LENGTH}
               pattern="\d*"
               value={otp}

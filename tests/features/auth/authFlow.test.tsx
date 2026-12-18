@@ -13,7 +13,32 @@ afterEach(() => {
   resetTestAuth()
 })
 
+async function enterCredentials(password = 'demo1234') {
+  fireEvent.change(screen.getByLabelText('Username'), {
+    target: { value: 'demo' },
+  })
+  fireEvent.change(screen.getByLabelText('Password'), {
+    target: { value: password },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+}
+
+async function showPhoneStep() {
+  await enterCredentials()
+  await screen.findByLabelText('Phone number')
+}
+
 describe('auth flow', () => {
+  it('rejects invalid credentials before requesting a phone number', async () => {
+    renderRoute('/login')
+    expect(screen.queryByLabelText('Phone number')).toBeNull()
+    await enterCredentials('wrong')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Invalid username or password',
+    )
+    expect(screen.queryByText('Send OTP')).toBeNull()
+  })
+
   it('keeps private pages closed if a restored session is rejected', async () => {
     renderRoute('/', {
       session: createTestSession(),
@@ -31,6 +56,7 @@ describe('auth flow', () => {
       session: null,
     })
     renderRoute('/login', { gateway })
+    await showPhoneStep()
     fireEvent.change(screen.getByLabelText('Phone number'), {
       target: { value: '9876543210' },
     })
@@ -54,6 +80,7 @@ describe('auth flow', () => {
     expect(
       screen.getByRole('button', { name: 'Continue with Google' }),
     ).toBeDisabled()
+    await showPhoneStep()
 
     fireEvent.change(screen.getByLabelText('Phone number'), {
       target: { value: '12345' },
@@ -68,6 +95,7 @@ describe('auth flow', () => {
   it('signs up a new user through OTP verification and onboarding', async () => {
     const gateway = new MockAuthGateway({ resendCooldownSeconds: 0 })
     const { router } = renderRoute('/login', { gateway })
+    await showPhoneStep()
 
     fireEvent.change(screen.getByLabelText('Phone number'), {
       target: { value: '9876543210' },
@@ -126,6 +154,7 @@ describe('auth flow', () => {
       resendCooldownSeconds: 0,
     })
     const { router } = renderRoute('/login', { gateway })
+    await showPhoneStep()
 
     fireEvent.change(screen.getByLabelText('Phone number'), {
       target: { value: '9876543210' },

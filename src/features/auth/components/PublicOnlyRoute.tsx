@@ -8,7 +8,7 @@ export function PublicOnlyRoute({ children }: { children?: ReactNode }) {
   const location = useLocation()
 
   if (status === 'pendingOnboarding') {
-    return <Navigate to="/register" replace />
+    return <Navigate to="/complete-profile" replace />
   }
 
   if (status === 'authenticated' && session) {

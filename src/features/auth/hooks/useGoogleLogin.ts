@@ -8,6 +8,8 @@ export function useGoogleLogin() {
 
   return useMutation({
     mutationFn: (idToken: string) => gateway.loginWithGoogle(idToken),
-    onSuccess: (result) => signIn(result.session),
+    onSuccess: (result) => {
+      if (result.session) signIn(result.session)
+    },
   })
 }

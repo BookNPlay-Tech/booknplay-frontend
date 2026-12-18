@@ -30,6 +30,12 @@ describe('auth storage', () => {
     expect(authStorage.load()).toEqual(session)
   })
 
+  it('saves and loads a cookie session without an access token', () => {
+    const session = createTestSession({ accessToken: undefined })
+    authStorage.save(session)
+    expect(authStorage.load()).toEqual(session)
+  })
+
   it('discards expired or malformed sessions', () => {
     authStorage.save(
       createTestSession({

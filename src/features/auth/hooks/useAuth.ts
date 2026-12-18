@@ -1,6 +1,7 @@
-import { useCallback } from 'react'
+﻿import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { authStorage } from '../lib/authStorage'
+import { useAuthGateway } from './useAuthGateway'
 import { useAppDispatch, useAppSelector } from '../../../store/hooks'
 import {
   pendingVerificationCleared,
@@ -12,6 +13,7 @@ import type { AuthSession } from '../types/auth.types'
 export function useAuth() {
   const dispatch = useAppDispatch()
   const queryClient = useQueryClient()
+  const gateway = useAuthGateway()
   const { status, session, pendingVerification } = useAppSelector(
     (state) => state.auth,
   )
@@ -25,10 +27,11 @@ export function useAuth() {
   )
 
   const signOut = useCallback(() => {
+    void gateway.logout().catch(() => undefined)
     authStorage.clear()
     dispatch(sessionCleared())
     queryClient.clear()
-  }, [dispatch, queryClient])
+  }, [dispatch, gateway, queryClient])
 
   const clearPendingVerification = useCallback(() => {
     dispatch(pendingVerificationCleared())

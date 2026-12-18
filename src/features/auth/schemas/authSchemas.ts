@@ -3,10 +3,41 @@ import type { OnboardingProfile } from '../types/auth.types'
 export const PHONE_PREFIX = '+91'
 export const OTP_LENGTH = 6
 export const PHONE_DIGITS_LENGTH = 10
+export const USERNAME_PATTERN = /^[a-zA-Z0-9_.-]{3,40}$/
+export const PASSWORD_MIN_LENGTH = 12
+export const PASSWORD_MAX_LENGTH = 128
 
 export interface OnboardingErrors {
   fullName?: string
   city?: string
+}
+
+export interface RegistrationValues {
+  fullName: string
+  username: string
+  password: string
+  confirmPassword: string
+  phoneNumber: string
+  city: string
+}
+
+export interface RegistrationErrors {
+  fullName?: string
+  username?: string
+  password?: string
+  confirmPassword?: string
+  phoneNumber?: string
+  city?: string
+}
+
+export interface CredentialValues {
+  username: string
+  password: string
+}
+
+export interface CredentialErrors {
+  username?: string
+  password?: string
 }
 
 export function sanitizePhoneInput(value: string): string {
@@ -55,32 +86,119 @@ export function validateOtp(value: string): string | null {
   return null
 }
 
+export function validateFullName(value: string): string | null {
+  const fullName = value.trim()
+  if (!fullName) return 'Full name is required.'
+  if (fullName.length < 2) return 'Enter at least 2 characters.'
+  if (fullName.length > 100) return 'Full name must be 100 characters or fewer.'
+  return null
+}
+
+export function validateCity(value: string): string | null {
+  const city = value.trim()
+  if (!city) return 'City is required.'
+  if (city.length < 2) return 'Enter at least 2 characters.'
+  if (city.length > 100) return 'City must be 100 characters or fewer.'
+  return null
+}
+
+export function validateUsername(value: string): string | null {
+  const username = value.trim()
+  if (!username) return 'Username is required.'
+  if (!USERNAME_PATTERN.test(username)) {
+    return 'Use 3–40 letters, numbers, dots, underscores or hyphens.'
+  }
+  return null
+}
+
+export function validatePassword(value: string): string | null {
+  if (!value) return 'Password is required.'
+  if (!value.trim()) return 'Password cannot be only spaces.'
+  if (value.length < PASSWORD_MIN_LENGTH) {
+    return 'Use at least 12 characters for your password.'
+  }
+  if (value.length > PASSWORD_MAX_LENGTH) {
+    return 'Password must be 128 characters or fewer.'
+  }
+  return null
+}
+
+export function validateConfirmPassword(
+  password: string,
+  confirmPassword: string,
+): string | null {
+  if (!confirmPassword) return 'Confirm your password.'
+  if (password !== confirmPassword) return 'Passwords do not match.'
+  return null
+}
+
+export function validateCredentials(
+  values: CredentialValues,
+): CredentialErrors {
+  const errors: CredentialErrors = {}
+  const usernameError = validateUsername(values.username)
+  if (usernameError) errors.username = usernameError
+  if (!values.password) errors.password = 'Password is required.'
+  else if (values.password.length > PASSWORD_MAX_LENGTH) {
+    errors.password = 'Password must be 128 characters or fewer.'
+  }
+  return errors
+}
+
+export function validateRegistration(
+  values: RegistrationValues,
+): RegistrationErrors {
+  const errors: RegistrationErrors = {}
+  const fullNameError = validateFullName(values.fullName)
+  if (fullNameError) errors.fullName = fullNameError
+
+  const usernameError = validateUsername(values.username)
+  if (usernameError) errors.username = usernameError
+
+  const passwordError = validatePassword(values.password)
+  if (passwordError) errors.password = passwordError
+
+  const confirmPasswordError = validateConfirmPassword(
+    values.password,
+    values.confirmPassword,
+  )
+  if (confirmPasswordError) errors.confirmPassword = confirmPasswordError
+
+  const phoneError = validatePhoneNumber(values.phoneNumber)
+  if (phoneError) errors.phoneNumber = phoneError
+
+  const cityError = validateCity(values.city)
+  if (cityError) errors.city = cityError
+
+  return errors
+}
+
 export function validateOnboardingProfile(
   profile: OnboardingProfile,
 ): OnboardingErrors {
   const errors: OnboardingErrors = {}
-  const fullName = profile.fullName.trim()
-  const city = profile.city.trim()
-
-  if (!fullName) {
-    errors.fullName = 'Full name is required.'
-  } else if (fullName.length < 2) {
-    errors.fullName = 'Enter at least 2 characters.'
-  } else if (fullName.length > 100) {
-    errors.fullName = 'Full name must be 100 characters or fewer.'
-  }
-
-  if (!city) {
-    errors.city = 'City is required.'
-  } else if (city.length < 2) {
-    errors.city = 'Enter at least 2 characters.'
-  } else if (city.length > 100) {
-    errors.city = 'City must be 100 characters or fewer.'
-  }
-
+  const fullNameError = validateFullName(profile.fullName)
+  if (fullNameError) errors.fullName = fullNameError
+  const cityError = validateCity(profile.city)
+  if (cityError) errors.city = cityError
   return errors
 }
 
 export function hasErrors(errors: OnboardingErrors): boolean {
   return Boolean(errors.fullName || errors.city)
+}
+
+export function hasRegistrationErrors(errors: RegistrationErrors): boolean {
+  return Boolean(
+    errors.fullName ||
+    errors.username ||
+    errors.password ||
+    errors.confirmPassword ||
+    errors.phoneNumber ||
+    errors.city,
+  )
+}
+
+export function hasCredentialErrors(errors: CredentialErrors): boolean {
+  return Boolean(errors.username || errors.password)
 }

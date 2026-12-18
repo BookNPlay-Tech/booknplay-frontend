@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+﻿import { useMutation } from '@tanstack/react-query'
 import { useAuth } from './useAuth'
 import { useAuthGateway } from './useAuthGateway'
 import type { OnboardingProfile } from '../types/auth.types'
@@ -8,8 +8,8 @@ export function useCompleteOnboarding() {
   const { session, signIn } = useAuth()
 
   return useMutation({
-    mutationFn: async (profile: OnboardingProfile) => {
-      if (!session?.accessToken) {
+    mutationFn: (profile: OnboardingProfile) => {
+      if (!session) {
         throw new Error('Your session has expired. Please sign in again.')
       }
       return gateway.completeOnboarding(profile, session.accessToken)

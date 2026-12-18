@@ -1,4 +1,4 @@
-export const ROLE_CODES = [
+﻿export const ROLE_CODES = [
   'PLAYER',
   'TURF_OWNER',
   'TURF_HANDLER',
@@ -32,7 +32,7 @@ export interface AuthUser {
 }
 
 export interface AuthSession {
-  accessToken: string
+  accessToken?: string
   expiresAt: string
   user: AuthUser
   isNewUser: boolean
@@ -49,8 +49,14 @@ export interface VerifyOtpResult {
   session: AuthSession | null
 }
 
+export interface GoogleLinkRequired {
+  challengeId: string
+  message: string
+}
+
 export interface GoogleLoginResult {
-  session: AuthSession
+  session?: AuthSession
+  linkRequired?: GoogleLinkRequired
 }
 
 export interface OnboardingProfile {
@@ -58,13 +64,22 @@ export interface OnboardingProfile {
   city: string
 }
 
+export interface Registration extends OnboardingProfile {
+  username: string
+  password: string
+  phoneNumber: string
+}
+
 export interface AuthGateway {
+  register(input: Registration): Promise<void>
+  startLogin(username: string, password: string): Promise<string>
   sendOtp(phoneNumber: string): Promise<OtpChallenge>
   verifyOtp(phoneNumber: string, otp: string): Promise<VerifyOtpResult>
   loginWithGoogle(idToken: string): Promise<GoogleLoginResult>
-  getCurrentUser(accessToken: string): Promise<AuthUser>
+  getCurrentUser(accessToken?: string): Promise<AuthUser>
   completeOnboarding(
     profile: OnboardingProfile,
-    accessToken: string,
+    accessToken?: string,
   ): Promise<AuthSession>
+  logout(): Promise<void>
 }

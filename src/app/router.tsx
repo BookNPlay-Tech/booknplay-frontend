@@ -7,6 +7,7 @@ import { PendingVerificationRoute } from '../features/auth/components/PendingVer
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute'
 import { PublicOnlyRoute } from '../features/auth/components/PublicOnlyRoute'
 import { RegisterPage } from '../features/auth/pages/RegisterPage'
+import { CompleteProfilePage } from '../features/auth/pages/CompleteProfilePage'
 import { VerifyOtpPage } from '../features/auth/pages/VerifyOtpPage'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { PublicLayout } from '../layouts/PublicLayout'
@@ -35,8 +36,16 @@ export const routes: RouteObject[] = [
       {
         path: '/register',
         element: (
-          <OnboardingRoute>
+          <PublicOnlyRoute>
             <RegisterPage />
+          </PublicOnlyRoute>
+        ),
+      },
+      {
+        path: '/complete-profile',
+        element: (
+          <OnboardingRoute>
+            <CompleteProfilePage />
           </OnboardingRoute>
         ),
       },

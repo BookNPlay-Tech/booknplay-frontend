@@ -1,4 +1,4 @@
-import type { AuthUser, AuthSession } from '../types/auth.types'
+﻿import type { AuthUser, AuthSession } from '../types/auth.types'
 import { isRoleCode } from '../types/auth.types'
 
 const STORAGE_KEY = 'booknplay.auth.session'
@@ -23,8 +23,9 @@ function isAuthSession(value: unknown): value is AuthSession {
   if (typeof value !== 'object' || value === null) return false
   const session = value as Record<string, unknown>
   return (
-    typeof session.accessToken === 'string' &&
-    Boolean(session.accessToken.trim()) &&
+    (session.accessToken === undefined ||
+      (typeof session.accessToken === 'string' &&
+        Boolean(session.accessToken.trim()))) &&
     typeof session.expiresAt === 'string' &&
     Number.isFinite(Date.parse(session.expiresAt)) &&
     typeof session.isNewUser === 'boolean' &&

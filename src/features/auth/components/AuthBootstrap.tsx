@@ -26,10 +26,7 @@ export function AuthBootstrap({ children }: { children: ReactNode }) {
 
   const sessionCheck = useQuery({
     queryKey: ['auth', 'me', session?.user.userId],
-    queryFn: () => {
-      if (!token) throw new Error('Missing access token.')
-      return gateway.getCurrentUser(token)
-    },
+    queryFn: () => gateway.getCurrentUser(token),
     enabled: Boolean(session),
     retry: false,
     staleTime: 60_000,

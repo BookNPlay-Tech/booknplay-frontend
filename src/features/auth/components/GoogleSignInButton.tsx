@@ -96,8 +96,23 @@ export function GoogleSignInButton() {
         const result = await mutateAsync(credential)
         if (cancelled) return
 
+        if (result.linkRequired) {
+          navigate('/login', {
+            replace: true,
+            state: {
+              from: getPostAuthRedirect(location.state),
+              googleLinkNotice: result.linkRequired.message,
+            },
+          })
+          return
+        }
+
+        if (!result.session) {
+          throw new Error('Google sign-in did not return a session.')
+        }
+
         const target = result.session.isNewUser
-          ? '/register'
+          ? '/complete-profile'
           : getPostAuthRedirect(location.state)
         navigate(target, { replace: true })
       } catch (credentialError) {

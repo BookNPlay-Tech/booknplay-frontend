@@ -29,7 +29,7 @@ export function ProtectedRoute({
   }
 
   if (status === 'pendingOnboarding') {
-    return <Navigate to="/register" replace />
+    return <Navigate to="/complete-profile" replace />
   }
 
   if (!hasAnyRole(session.user.roleCode, allowedRoles)) {

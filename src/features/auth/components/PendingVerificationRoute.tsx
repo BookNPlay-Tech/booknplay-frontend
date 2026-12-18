@@ -16,7 +16,7 @@ export function PendingVerificationRoute({
   }
 
   if (status === 'pendingOnboarding') {
-    return <Navigate to="/register" replace />
+    return <Navigate to="/complete-profile" replace />
   }
 
   if (status !== 'pendingVerification' || !pendingVerification) {

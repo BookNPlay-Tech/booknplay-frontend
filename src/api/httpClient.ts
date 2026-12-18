@@ -1,4 +1,4 @@
-import { env } from '../config/env'
+﻿import { env } from '../config/env'
 
 export class ApiError extends Error {
   readonly status: number
@@ -87,6 +87,7 @@ export async function apiRequest<T>(
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    'X-BookNPlay': '1',
     ...options.headers,
   }
 
@@ -106,6 +107,7 @@ export async function apiRequest<T>(
       method: options.method ?? 'GET',
       headers,
       body,
+      credentials: 'include',
       signal: options.signal,
     })
   } catch (error) {

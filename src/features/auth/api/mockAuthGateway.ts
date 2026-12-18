@@ -6,6 +6,7 @@ import type {
   GoogleLoginResult,
   OnboardingProfile,
   OtpChallenge,
+  Registration,
   VerifyOtpResult,
 } from '../types/auth.types'
 
@@ -31,8 +32,26 @@ export class MockAuthGateway implements AuthGateway {
   private readonly resendCooldownSeconds: number
   private readonly users = new Map<string, AuthUser>()
   private readonly sessions = new Map<string, AuthSession>()
+  private currentSession?: AuthSession
   private readonly pendingOtps = new Map<string, PendingOtp>()
   private sequence = 0
+  private loginStarted = false
+  private pendingRegistration?: Registration
+
+  async register(input: Registration): Promise<void> {
+    this.pendingOtps.clear()
+    this.pendingRegistration = input
+    this.loginStarted = true
+  }
+
+  async startLogin(username: string, password: string): Promise<string> {
+    this.pendingOtps.clear()
+    this.pendingRegistration = undefined
+    this.loginStarted = username === 'demo' && password === 'demo1234'
+    if (!this.loginStarted)
+      throw new ApiError('Invalid username or password.', 401)
+    return username
+  }
 
   constructor(options: MockAuthGatewayOptions = {}) {
     this.otpCode = options.otpCode ?? '123456'
@@ -49,7 +68,8 @@ export class MockAuthGateway implements AuthGateway {
     }
 
     for (const session of options.sessions ?? []) {
-      this.sessions.set(session.accessToken, session)
+      if (session.accessToken) this.sessions.set(session.accessToken, session)
+      this.currentSession = session
       const key =
         session.user.phoneNumber !== undefined
           ? phoneKey(session.user.phoneNumber)
@@ -59,6 +79,8 @@ export class MockAuthGateway implements AuthGateway {
   }
 
   async sendOtp(phoneNumber: string): Promise<OtpChallenge> {
+    if (!this.loginStarted)
+      throw new ApiError('Sign in again to continue.', 401)
     const key = phoneKey(phoneNumber)
     if (key.length < 8 || key.length > 15) {
       throw new ApiError('A valid phone number is required.', 400)
@@ -89,13 +111,22 @@ export class MockAuthGateway implements AuthGateway {
       throw new ApiError('Invalid OTP.', 400)
     }
 
-    this.pendingOtps.delete(key)
+    this.loginStarted = false
+    this.pendingOtps.clear()
+    const registration =
+      this.pendingRegistration &&
+      phoneKey(this.pendingRegistration.phoneNumber) === key
+        ? this.pendingRegistration
+        : undefined
+    this.pendingRegistration = undefined
     const existingUser = this.users.get(key)
-    const isNewUser = !existingUser?.fullName
+    const isNewUser = !existingUser?.fullName && !registration
     const user =
       existingUser ??
       ({
         userId: `mock-user-${key}`,
+        fullName: registration?.fullName,
+        city: registration?.city,
         phoneNumber,
         roleCode: 'PLAYER',
       } satisfies AuthUser)
@@ -110,7 +141,8 @@ export class MockAuthGateway implements AuthGateway {
       isNewUser,
     }
 
-    this.sessions.set(session.accessToken, session)
+    if (session.accessToken) this.sessions.set(session.accessToken, session)
+    this.currentSession = session
 
     return {
       message: 'OTP verified successfully.',
@@ -138,13 +170,16 @@ export class MockAuthGateway implements AuthGateway {
       user,
       isNewUser: false,
     }
-    this.sessions.set(session.accessToken, session)
+    if (session.accessToken) this.sessions.set(session.accessToken, session)
+    this.currentSession = session
 
     return { session }
   }
 
-  async getCurrentUser(accessToken: string): Promise<AuthUser> {
-    const session = this.sessions.get(accessToken)
+  async getCurrentUser(accessToken?: string): Promise<AuthUser> {
+    const session = accessToken
+      ? this.sessions.get(accessToken)
+      : this.currentSession
     if (!session) {
       throw new ApiError('Session expired or invalid.', 401)
     }
@@ -153,9 +188,11 @@ export class MockAuthGateway implements AuthGateway {
 
   async completeOnboarding(
     profile: OnboardingProfile,
-    accessToken: string,
+    accessToken?: string,
   ): Promise<AuthSession> {
-    const session = this.sessions.get(accessToken)
+    const session = accessToken
+      ? this.sessions.get(accessToken)
+      : this.currentSession
     if (!session) {
       throw new ApiError('Session expired or invalid.', 401)
     }
@@ -171,11 +208,20 @@ export class MockAuthGateway implements AuthGateway {
       isNewUser: false,
     }
 
-    this.sessions.set(accessToken, updatedSession)
+    if (accessToken) this.sessions.set(accessToken, updatedSession)
+    this.currentSession = updatedSession
     if (updatedUser.phoneNumber) {
       this.users.set(phoneKey(updatedUser.phoneNumber), updatedUser)
     }
 
     return updatedSession
+  }
+
+  async logout(): Promise<void> {
+    this.sessions.clear()
+    this.currentSession = undefined
+    this.loginStarted = false
+    this.pendingOtps.clear()
+    this.pendingRegistration = undefined
   }
 }
